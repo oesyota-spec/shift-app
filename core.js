@@ -137,18 +137,6 @@ function shiftSpan(e){
   if(en<=s) en+=DAY;
   return {s:s, e:en};
 }
-/**
- * 実際に働いた時間帯（分の区間の配列）。
- * 休憩は「シフトのちょうど真ん中」に置く：休憩の前と後の勤務時間が同じになるようにする
- * （分が割り切れないときは、休憩の前を 1 分短くする）。
- */
-function workSegments(e){
-  var sp=shiftSpan(e), len=sp.e-sp.s;
-  var b=Math.min(Math.max(0, e.brk||0), len);
-  if(!b) return [[sp.s, sp.e]];
-  var bs=sp.s+Math.floor((len-b)/2), be=bs+b;
-  return [[sp.s,bs],[be,sp.e]].filter(function(x){ return x[1]>x[0]; });
-}
 /** 深夜（22:00〜翌5:00）にかかる分数 */
 function nightMinutes(segs){
   var total=0;
@@ -170,12 +158,15 @@ function wageOn(wp, date){
  * シフトの給料。
  *   給料 = 時給 ×（勤務時間 − 休憩）＋ 時給 × 25% × 深夜の時間（深夜手当がオンのとき）
  *   1 回のシフトごとに計算し、1 円未満は切り捨て。
+ *   休憩は、すべて「深夜ではない時間」にとったものとして引く（深夜の時間は減らさない）。
+ *   ただし深夜ではない時間が休憩より短いとき（シフトがほぼ深夜だけのとき）は、
+ *   残りの休憩は深夜の時間から引く（深夜の時間が勤務時間より長くならないように）。
  */
 function shiftCalc(e, wp){
-  var segs=workSegments(e);
-  var sp=shiftSpan(e);
-  var work=0; segs.forEach(function(g){ work+=g[1]-g[0]; });
-  var night=nightMinutes(segs);
+  var sp=shiftSpan(e), len=sp.e-sp.s;
+  var brk=Math.min(Math.max(0, e.brk||0), len);
+  var work=len-brk;
+  var night=Math.min(nightMinutes([[sp.s, sp.e]]), work);
   var wage=wageOn(wp, e.date);
   var useNight=!!(wp && wp.night);
   // 小数のずれを避けるため、整数で計算してから割る（4 = 1 ÷ 25%）

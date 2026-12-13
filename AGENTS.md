@@ -22,7 +22,7 @@
 4. 合言葉（token）や GAS の URL、自分の記録をリポジトリに入れない。`private/` は `.gitignore` 済み。リポジトリは公開されている。
 5. `core.js` か `api.js` を変えたら：`npm test` → `clasp push --user private` → **同じデプロイ ID で** `clasp deploy --deploymentId … --user private` → `git push`。
 6. 画面だけ変えたら `git push` だけでよい。`index.html` の `?v=` を上げる。
-7. 給料の計算ルールを変えたら、README の「給料の計算のルール」と、画面の設定にある説明も直す。
+7. 休憩は「すべて深夜ではない時間にとった」として引く（`shiftCalc`）。給料の計算ルールを変えたら、README の「給料の計算のルール」と、画面の設定にある説明も直す。
 
 ## テスト
 - `npm test`：`tests/gas-mock.js`（にせものの GAS）で api.js + core.js を動かす。計算や保存のルールを変えたら `tests/run.js` にテストを足す。

@@ -437,7 +437,7 @@ function renderSettings(){
         '<div class="btns"><button class="btn" data-action="export">書き出す</button><button class="btn" data-action="import">ファイルから読み込む</button></div></div></section>'+
       '<section class="sec"><h2 class="h2">給料の計算のしかた</h2><div class="card pad small rules">'+
         '<p>給料 ＝ 時給 ×（勤務時間 − 休憩）。22時〜翌5時に働いた時間は、時給が25%増しになります（勤務先ごとにオン・オフできます）。</p>'+
-        '<p>休憩は、シフトの<b>ちょうど真ん中</b>でとったことにして計算します（休憩の前と後の勤務時間が同じ）。</p>'+
+        '<p>休憩は、すべて<b>深夜ではない時間</b>にとったことにして計算します（深夜の時間は減らしません。シフトがほぼ深夜だけで足りないときは、残りを深夜から引きます）。</p>'+
         '<p>1回のシフトごとに計算し、1円未満は切り捨てます。日付をまたぐシフトは、始まった日のシフトとして数えます。</p>'+
       '</div></section>'+
       '<p class="muted small center">シフト帳</p>'+

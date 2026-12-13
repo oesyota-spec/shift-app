@@ -21,17 +21,22 @@ test("9:00〜17:00 休憩60分 時給1000円 → 7時間で 7,000円", () => {
 test("18:00〜23:00 → 22時からの1時間が25%増し（5,250円）", () => {
   const c=calc(sh("18:00","23:00")); assert.equal(c.night, 60); assert.equal(c.pay, 5250);
 });
-test("深夜をまたぐ 22:00〜翌6:00 休憩60分 時給1200円 → 10,200円", () => {
-  // 休憩は真ん中：22:00〜1:30 勤務 / 1:30〜2:30 休憩 / 2:30〜6:00 勤務 → 深夜は 3.5h + 2.5h = 6h
+test("深夜をまたぐ 22:00〜翌6:00 休憩60分 時給1200円 → 10,500円", () => {
+  // 休憩は深夜ではない時間（5:00〜6:00）からとる → 深夜は 22:00〜5:00 の7時間がまるごと残る
   const c=calc(sh("22:00","06:00",60), wp({wages:[{from:"",wage:1200}]}));
-  assert.equal(c.overnight, true); assert.equal(c.work, 420); assert.equal(c.night, 360); assert.equal(c.pay, 10200);
+  assert.equal(c.overnight, true); assert.equal(c.work, 420); assert.equal(c.night, 420); assert.equal(c.pay, 10500);
 });
 test("早朝 3:00〜8:00 → 5時までの2時間が深夜（5,500円）", () => {
   const c=calc(sh("03:00","08:00")); assert.equal(c.night, 120); assert.equal(c.pay, 5500);
 });
-test("休憩は真ん中から引く：17:00〜23:00 休憩60分なら 19:30〜20:30 が休憩", () => {
-  assert.deepEqual(C.workSegments(sh("17:00","23:00",60)).map(x=>[...x]), [[1020,1170],[1230,1380]]);
-  assert.equal(calc(sh("17:00","23:00",60)).night, 60);
+test("休憩は深夜ではない時間から引く：17:00〜23:00 休憩60分 → 深夜1時間はそのまま（5,250円）", () => {
+  const c=calc(sh("17:00","23:00",60)); assert.equal(c.work, 300); assert.equal(c.night, 60); assert.equal(c.pay, 5250);
+});
+test("深夜ではない時間が休憩より短いとき：21:30〜23:30 休憩60分 → 残りの30分は深夜から引く", () => {
+  const c=calc(sh("21:30","23:30",60)); assert.equal(c.work, 60); assert.equal(c.night, 60); assert.equal(c.pay, 1250);
+});
+test("全部が深夜のシフト：23:00〜翌4:00 休憩60分 → 勤務4時間がすべて深夜（5,000円）", () => {
+  const c=calc(sh("23:00","04:00",60)); assert.equal(c.work, 240); assert.equal(c.night, 240); assert.equal(c.pay, 5000);
 });
 test("深夜手当をオフにすると、25%増しにならない", () => {
   assert.equal(calc(sh("22:00","06:00",60), wp({night:false})).pay, 7000);
@@ -87,26 +92,26 @@ test("締め日をまたぐ月：勤務先ごとの締め日で12月分を数え
   const s=C.periodSummary(C.mi(2026,12), now);
   const cafe=s.items.find(x=>x.wp.id==="cafe"), uber=s.items.find(x=>x.wp.id==="uber");
   assert.equal(cafe.start, "2026-11-16"); assert.equal(cafe.end, "2026-12-15");
-  assert.equal(cafe.count, 2); assert.equal(cafe.amount, 7000+8500);   // b は 7h×1000 + 深夜6h×250 = 8,500円
+  assert.equal(cafe.count, 2); assert.equal(cafe.amount, 7000+8750);   // b は 7h×1000 + 深夜7h×250 = 8,750円
 });
-test("深夜をまたぐシフト b の給料（時給1000円）は 8,500円", () => {
-  assert.equal(C.entryAmount(C.S.entries.find(e=>e.id==="b")), 8500);
+test("深夜をまたぐシフト b の給料（時給1000円）は 8,750円", () => {
+  assert.equal(C.entryAmount(C.S.entries.find(e=>e.id==="b")), 8750);
 });
 test("今日までの給料と、予定も含めた見込みが分かれる", () => {
   const s=C.periodSummary(C.mi(2026,12), now);
   const cafe=s.items.find(x=>x.wp.id==="cafe"), uber=s.items.find(x=>x.wp.id==="uber");
-  assert.equal(cafe.done, 7000); assert.equal(cafe.amount, 15500);
+  assert.equal(cafe.done, 7000); assert.equal(cafe.amount, 15750);
   assert.equal(uber.done, 8000); assert.equal(uber.amount, 13000); assert.equal(uber.profit, 11000);
-  assert.equal(s.total, 28500); assert.equal(s.done, 15000);
+  assert.equal(s.total, 28750); assert.equal(s.done, 15000);
 });
 test("その日の見込み（シフトと売上の合計）", () => {
-  assert.equal(C.dayTotal("2026-12-15"), 8500); assert.equal(C.dayTotal("2026-12-05"), 8000); assert.equal(C.dayTotal("2026-12-01"), 0);
+  assert.equal(C.dayTotal("2026-12-15"), 8750); assert.equal(C.dayTotal("2026-12-05"), 8000); assert.equal(C.dayTotal("2026-12-01"), 0);
 });
 test("1年間の合計：バイト代は給料日の年、売上は日付の年で数える", () => {
   const y26=C.yearSummary(2026), y27=C.yearSummary(2027);
   // カフェの12月分（a,b）の給料日は 2027/1/10、1月分（c）は 2027/2/10 → どちらも 2027年
   assert.equal(y26.items.find(x=>x.wp.id==="cafe").pay, 0);
-  assert.equal(y27.items.find(x=>x.wp.id==="cafe").pay, 7000+8500+3000);
+  assert.equal(y27.items.find(x=>x.wp.id==="cafe").pay, 7000+8750+3000);
   const u=y26.items.find(x=>x.wp.id==="uber");
   assert.equal(u.sales, 13000); assert.equal(u.expense, 2000); assert.equal(u.profit, 11000);
 });
